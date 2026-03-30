@@ -1,0 +1,82 @@
+{
+    "population_summary": "The journal entry population consists of 10,000 lines across 5,000 unique journals, with a total absolute amount of 501,021,790. The dataset is predominantly standard entries (83.7%), with 1,632 nonstandard entries (16.3%). Postings are distributed across 315 unique accounts and 5 users over three fiscal periods.",
+    "data_insights": "Amount distribution is relatively tight, with p90 at 89,983 and max at 99,998, suggesting a lack of extreme outliers. Account activity is also consistent, with the 10th percentile of line counts at 25. User activity shows a clear divide, with two users (alopez and bvance) posting significantly fewer entries than the rest of the population, marking them as users of interest for T5.",
+    "tests": [
+        {
+            "test_id": "T1",
+            "test_name": "Entries Made to Unusual Accounts",
+            "parameters_chosen": {},
+            "parameter_rationale": "No risk keywords were identified in the account description survey, and no specific high-risk FS lines were flagged in the reference data. Consequently, no accounts met the criteria for 'unusual' based on description alone.",
+            "flagged_total": 0,
+            "nonstandard_in_sample": 0,
+            "sample_records": [],
+            "key_findings": "No entries were flagged as the dataset lacks accounts with typical high-risk keywords (e.g., Suspense, Intercompany) in their descriptions.",
+            "risk_level": "Low"
+        },
+        {
+            "test_id": "T2",
+            "test_name": "Entries with Recurring Ending Digits",
+            "parameters_chosen": {},
+            "parameter_rationale": "Used min_recurrence=3 and min_amount=89,000 (p90) to identify large entries with suspicious repeating patterns. A recurrence of 3 is the standard starting point for identifying non-random human input.",
+            "flagged_total": 10,
+            "nonstandard_in_sample": 2,
+            "sample_records": [
+                {},
+                {},
+                {}
+            ],
+            "key_findings": "Identified 10 lines across 5 journals. Notably, journal 200657 is a nonstandard entry by mwilson in Period 3 involving General Expenses and Assets with the repeating digit '3'. Journal 204832 also shows a 4-digit recurrence ('3') in an adjustment entry.",
+            "risk_level": "Medium"
+        },
+        {
+            "test_id": "T3",
+            "test_name": "Entries Made to Seldom-Used Accounts",
+            "parameters_chosen": {},
+            "parameter_rationale": "Set max_line_count=25 based on the p10 of account line counts. Min_amount was set to 74,000 (p75) to capture significant transactions in these rarely used accounts.",
+            "flagged_total": 180,
+            "nonstandard_in_sample": 25,
+            "sample_records": [
+                {},
+                {},
+                {}
+            ],
+            "key_findings": "31 accounts were identified as seldom-used. The sample is dominated by nonstandard journals (N), frequently involving Equity and Revenue accounts. User rchoi and jsmith appear frequently in these high-value, low-frequency account postings.",
+            "risk_level": "High"
+        },
+        {
+            "test_id": "T4",
+            "test_name": "Entries with Round Dollar Amounts",
+            "parameters_chosen": {},
+            "parameter_rationale": "Used min_divisor=1,000 and min_amount=89,000 (p90). Round numbers at high values are often indicative of estimates or top-side adjustments rather than actual business transactions.",
+            "flagged_total": 0,
+            "nonstandard_in_sample": 0,
+            "sample_records": [],
+            "key_findings": "No entries met the round amount criteria at the 1,000 divisor level for amounts above p90, suggesting that high-value entries in this population generally contain specific decimal values.",
+            "risk_level": "Low"
+        },
+        {
+            "test_id": "T5",
+            "test_name": "Users with Few Postings or Users of Interest",
+            "parameters_chosen": {},
+            "parameter_rationale": "Thresholds were set at p10 for nonstandard (147) and standard (800) entries. Users alopez and bvance fell below these thresholds, suggesting their access may be for exceptional or administrative purposes.",
+            "flagged_total": 3818,
+            "nonstandard_in_sample": 25,
+            "sample_records": [
+                {},
+                {},
+                {}
+            ],
+            "key_findings": "Users alopez and bvance are responsible for a large volume of journals despite being 'low-frequency' users relative to the rest of the group. Their nonstandard entries (N) frequently involve high-value adjustments to Liabilities and Equity.",
+            "risk_level": "Medium"
+        }
+    ],
+    "cross_test_observations": "Journal 202194 was flagged by both T3 (Seldom-Used Accounts) and T5 (Few-Posting Users). This entry, posted by bvance to a rarely used Liabilities account (20035) for 96,389, represents a high-risk intersection of an unusual user and an unusual account. Additionally, user mwilson appears in both T2 (Recurring Digits) and T3, suggesting a pattern of manual, high-value adjustments.",
+    "overall_risk_assessment": "The overall risk is assessed as Medium-High. While the population lacks 'unusual' account descriptions (T1) or round numbers (T4), there is significant activity in seldom-used accounts (T3), particularly involving nonstandard entries and users with lower posting frequencies (T5). The concentration of these entries in Equity and Revenue accounts warrants close inspection.",
+    "recommended_follow_up": [
+        "Vouch Journal 202194 (bvance) to supporting documentation, as it involves a seldom-used liability account and a low-frequency user.",
+        "Investigate the business rationale for Journal 200657 (mwilson), which contains recurring digits and involves a period-end expense adjustment.",
+        "Review all nonstandard entries posted to General Equity Account 22, which appeared as a top-flagged seldom-used account with multiple high-value hits.",
+        "Perform a user access review for alopez and bvance to determine if their posting volume (approx. 150 nonstandard entries each) is consistent with their job functions.",
+        "Analyze the nature of the 'Adjustment' transaction types appearing in T2 (e.g., Journal 204832) to ensure they are not being used to bypass standard controls."
+    ]
+}

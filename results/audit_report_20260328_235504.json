@@ -1,0 +1,83 @@
+{
+    "population_summary": "The journal entry population consists of 10,000 lines across 5,000 unique journals for the first quarter of 2025. The dataset is predominantly standard entries (82.6%), with a significant nonstandard component (17.4%) totaling approximately 492.6 million in absolute value. Postings are distributed across 315 accounts and 5 unique users, indicating a relatively concentrated accounting environment.",
+    "data_insights": "The amount distribution is very tight, with p90 at 89,959 and a maximum of 99,972, suggesting a lack of extremely large outliers but a high volume of entries near the upper threshold. Account line counts are also consistent (p10 at 25 lines), making the identification of 'seldom-used' accounts very precise. User activity shows two users (rchoi and mwilson) have significantly lower posting volumes compared to the rest of the population, which may indicate infrequent or specialized access.",
+    "tests": [
+        {
+            "test_id": "T1",
+            "test_name": "Entries Made to Unusual Accounts",
+            "parameters_chosen": {},
+            "parameter_rationale": "I used the p75 amount threshold (74,000) to capture a broader range of entries to high-risk accounts. The keyword 'retained earnings' and account 30010 were identified as high-risk during the discovery phase.",
+            "flagged_total": 31,
+            "nonstandard_in_sample": 6,
+            "sample_records": [
+                {},
+                {}
+            ],
+            "key_findings": "The test flagged 31 entries specifically targeting Retained Earnings accounts. Notably, several nonstandard journals (e.g., JE 204444, 200660) were posted by user 'alopez' in periods 2 and 3, which is unusual for equity accounts outside of year-end closing.",
+            "risk_level": "High"
+        },
+        {
+            "test_id": "T2",
+            "test_name": "Entries with Recurring Ending Digits",
+            "parameters_chosen": {},
+            "parameter_rationale": "Set min_recurrence to 3 and min_amount to p90 (89,000) to focus on large, potentially fabricated amounts. This yielded a small, highly suspicious set of 6 lines.",
+            "flagged_total": 6,
+            "nonstandard_in_sample": 2,
+            "sample_records": [
+                {},
+                {}
+            ],
+            "key_findings": "Journal 201165 (User: alopez) contains recurring '9's in a nonstandard entry, while Journal 204015 (User: rchoi) contains recurring '5's in an accrual. These patterns are often indicative of manual estimation or 'plug' figures.",
+            "risk_level": "Medium"
+        },
+        {
+            "test_id": "T3",
+            "test_name": "Entries Made to Seldom-Used Accounts",
+            "parameters_chosen": {},
+            "parameter_rationale": "Used p10 of account line counts (25) as the threshold for 'seldom-used' and p75 (74,000) for the amount to capture significant activity in dormant accounts.",
+            "flagged_total": 157,
+            "nonstandard_in_sample": 19,
+            "sample_records": [
+                {},
+                {}
+            ],
+            "key_findings": "A high volume of nonstandard entries (19 in the sample) were posted to accounts with very low activity. User 'jsmith' and 'mwilson' appear frequently, often involving Equity and Expense accounts that rarely see postings.",
+            "risk_level": "High"
+        },
+        {
+            "test_id": "T4",
+            "test_name": "Entries with Round Dollar Amounts",
+            "parameters_chosen": {},
+            "parameter_rationale": "Started with a min_divisor of 1,000 and min_amount of 89,000 (p90).",
+            "flagged_total": 0,
+            "nonstandard_in_sample": 0,
+            "sample_records": [],
+            "key_findings": "No entries met the round amount criteria at the 1,000 divisor level. This suggests that the client's entries typically include cents or non-round integers, which may reduce the risk of simple round-sum fraud but does not rule out more sophisticated manipulation.",
+            "risk_level": "Low"
+        },
+        {
+            "test_id": "T5",
+            "test_name": "Users with Few Postings or Users of Interest",
+            "parameters_chosen": {},
+            "parameter_rationale": "Used p10 of nonstandard (163) and standard (797) entry counts to identify users with unusually low activity. Amount threshold set to p90 (89,000).",
+            "flagged_total": 4014,
+            "nonstandard_in_sample": 25,
+            "sample_records": [
+                {},
+                {}
+            ],
+            "key_findings": "Users 'rchoi' and 'mwilson' were flagged for having posting volumes below the p10 threshold. Their activity includes a high proportion of nonstandard journals (e.g., JE 200248, 201364) involving Asset and Equity accounts.",
+            "risk_level": "Medium"
+        }
+    ],
+    "cross_test_observations": "Journal 204444 is a critical risk, flagged by both T1 (Unusual Account: Retained Earnings) and T3 (Seldom-Used Account: Liabilities Account 19). It is a nonstandard entry posted by 'alopez' in Period 3. Similarly, user 'mwilson' appears in both T3 and T5, posting nonstandard entries to seldom-used accounts, which warrants close inspection of their access rights and the business rationale for their entries.",
+    "overall_risk_assessment": "The overall risk is assessed as High. The presence of multiple nonstandard entries to Retained Earnings (T1) and seldom-used accounts (T3), combined with recurring digit patterns (T2) and low-volume user activity (T5), suggests potential management override or unauthorized adjustments. The concentration of these entries in Period 3 (March) further increases the risk of period-end manipulation.",
+    "recommended_follow_up": [
+        "Vouch Journal 204444 to supporting documentation, specifically investigating the rationale for a nonstandard adjustment to Retained Earnings and a seldom-used Liability account.",
+        "Perform a detailed review of all nonstandard entries posted by user 'alopez' to Retained Earnings accounts (T1 findings).",
+        "Inquire with management regarding the business purpose of Journal 201165 and 204015, which exhibit suspicious recurring digit patterns (T2).",
+        "Verify the job responsibilities and system access levels for users 'rchoi' and 'mwilson' to determine if their low-volume, high-value posting activity is appropriate (T5).",
+        "Select a sample of the 19 nonstandard entries identified in T3 (Seldom-Used Accounts) and confirm the validity of the transactions with department heads.",
+        "Investigate why Retained Earnings accounts are receiving 'Revenue', 'Payment', and 'Accrual' transaction types, as seen in the T1 sample."
+    ]
+}
