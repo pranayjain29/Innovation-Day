@@ -34,7 +34,7 @@ from agents import Runner
 import data_store
 from agent import build_je_audit_agent
 from excel_output import write_audit_report_excel
-
+from tools.notes import reset_notes, save_notes_to_file
 
 # ---------------------------------------------------------------------------
 # CLI
@@ -91,6 +91,7 @@ def main() -> None:
     print(f"      JE  : {je_path}")
     print(f"      COA : {coa_path}")
     data_store.load_data(je_path, coa_path)
+    reset_notes()
     print("      Data loaded successfully.\n")
 
     # ── 2. Pre-compute data context ───────────────────────────────────────
@@ -110,10 +111,14 @@ def main() -> None:
     )
 
     print("[4/4] Running audit – this may take a few minutes…\n")
-    result = Runner.run_sync(agent, user_message)
+    result = Runner.run_sync(agent, user_message, max_turns=30)
     report: dict = result.final_output.model_dump()
 
     # ── 4. Write outputs ──────────────────────────────────────────────────
+
+    notes_path = save_notes_to_file()
+    print(f"✅ Audit reasoning saved to: {notes_path}")
+
     xl_path = write_audit_report_excel(report, out_base)
     print(f"✅ Excel report : {xl_path}")
 

@@ -1,0 +1,130 @@
+{
+    "population_summary": "The population consists of 10,000 journal entry lines (5,000 unique journals) posted between January and March 2025. Nonstandard entries account for 17.4% of the population, with a total absolute amount of approximately 492.6 million. The dataset is handled by only 5 unique users, suggesting a highly centralized accounting function.",
+    "data_insights": "The amount distribution is approximately uniform (CV 0.58), which is unusual for financial data and may indicate manufactured entries. IQR-based outlier detection suggested an extreme threshold of 223,984, but initial tests at this level yielded zero results, necessitating a shift to the p90 (89,959) to capture meaningful risk signals. T4 (round amounts) showed zero signal in the quick scan, leading to its exclusion.",
+    "audit_hypotheses": [
+        {
+            "hypothesis_id": "H1",
+            "statement": "Revenue manipulation via period-end entries to unusual accounts (Retained Earnings).",
+            "risk_area": "Revenue – period-end accruals",
+            "tests_planned": [
+                "T1",
+                "T3"
+            ],
+            "rationale": "Retained Earnings (30010) is a high-risk line; uniform distribution suggests potential for manufactured entries to bypass standard review."
+        },
+        {
+            "hypothesis_id": "H2",
+            "statement": "Manufactured entries with recurring digits to bypass standard review thresholds.",
+            "risk_area": "General Ledger - manufactured amounts",
+            "tests_planned": [
+                "T2"
+            ],
+            "rationale": "QUICK SCAN showed 5% of population has recurrence >= 3, suggesting a potential pattern of manual entry fabrication."
+        },
+        {
+            "hypothesis_id": "H3",
+            "statement": "Unauthorized or rare user activity in nonstandard journals.",
+            "risk_area": "General Ledger - user authority",
+            "tests_planned": [
+                "T5"
+            ],
+            "rationale": "With only 5 users, any user with significantly fewer postings or unusual nonstandard activity (like jsmith in T3) is a high risk."
+        },
+        {
+            "hypothesis_id": "H4",
+            "statement": "Seldom-used accounts being used for period-end adjustments.",
+            "risk_area": "General Ledger - account usage",
+            "tests_planned": [
+                "T3"
+            ],
+            "rationale": "315 accounts exist; the p10 for line counts is 25, indicating a significant number of rarely used accounts that could hide suspicious activity."
+        }
+    ],
+    "tests": [
+        {
+            "test_id": "T1",
+            "test_name": "Entries Made to Unusual Accounts",
+            "hypothesis_ids": [
+                "H1"
+            ],
+            "parameters_chosen": {},
+            "parameter_rationale": "Initial run used extreme_thr (223,984) based on uniform distribution. Re-run used mild_thr (149,050) to ensure no high-risk entries to Retained Earnings (30010) were missed. Both returned zero results.",
+            "flagged_total": 0,
+            "nonstandard_flagged": 0,
+            "flagged_rate_pct": 0.0,
+            "key_findings": "No entries were made to the high-risk Retained Earnings account (30010) or accounts containing the keyword 'retained earnings' above the mild threshold of 149,050. This suggests that direct manipulation of equity accounts via large journals is not occurring in this period.",
+            "pivot_action": "No pivot — findings consistent with prior expectations for this specific account.",
+            "risk_level": "Low",
+            "anomaly_signals": []
+        },
+        {
+            "test_id": "T2",
+            "test_name": "Entries with Recurring Ending Digits",
+            "hypothesis_ids": [
+                "H2"
+            ],
+            "parameters_chosen": {},
+            "parameter_rationale": "Initial run used extreme_thr (223,984) and recurrence 3. Re-run used mild_thr (149,050). Both returned zero results, indicating the QUICK SCAN signal was likely for smaller amounts.",
+            "flagged_total": 0,
+            "nonstandard_flagged": 0,
+            "flagged_rate_pct": 0.0,
+            "key_findings": "No entries with recurring ending digits (recurrence >= 3) were found above the 149,050 threshold. While the population shows some recurrence, it is not concentrated in high-value journals.",
+            "pivot_action": "No pivot — findings suggest recurrence is not a high-value risk signal in this dataset.",
+            "risk_level": "Low",
+            "anomaly_signals": []
+        },
+        {
+            "test_id": "T3",
+            "test_name": "Entries Made to Seldom-Used Accounts",
+            "hypothesis_ids": [
+                "H1",
+                "H4"
+            ],
+            "parameters_chosen": {},
+            "parameter_rationale": "Used p90 (89,959) and max_line_count 25 (p10) after the mild threshold (149,050) returned zero results. This was necessary to capture the 27 seldom-used accounts identified.",
+            "flagged_total": 56,
+            "nonstandard_flagged": 6,
+            "flagged_rate_pct": 0.56,
+            "key_findings": "Flagged 56 lines across 53 journals. Nonstandard concentration is 10.7%. User 'jsmith' is the top user with 14 lines and a high nonstandard rate (21%). Accounts 50046, 70054, and 30011 (General Equity) are the most frequently used seldom-used accounts. Period 2 shows a higher concentration (42.9%) than Period 3.",
+            "pivot_action": "Surfaced user jsmith posting to seldom-used accounts — adding to T5 users_of_interest. Added accounts 50046, 70054, 30011, 20032, 60046 to risk register.",
+            "risk_level": "Medium",
+            "anomaly_signals": [
+                "Low flagged rate (0.56%, 56 lines). Conservative thresholds — sample captures full flagged set."
+            ]
+        },
+        {
+            "test_id": "T5",
+            "test_name": "Users with Few Postings or Users of Interest",
+            "hypothesis_ids": [
+                "H3"
+            ],
+            "parameters_chosen": {},
+            "parameter_rationale": "Used p50 for standard (829) and nonstandard (171) entries. min_amount was set to p90 (89,959) and then extreme_thr (223,984). Both returned 80% flagged rate because the threshold applies to total user volume.",
+            "flagged_total": 8000,
+            "nonstandard_flagged": 1402,
+            "flagged_rate_pct": 80.0,
+            "key_findings": "The test flagged 80% of the population because all 5 users are high-volume posters. User 'jsmith' (user of interest) and 'rchoi' are the most active. 45 journals overlap with T3, providing a focused subset for review despite the broad T5 results.",
+            "pivot_action": "T5 is not providing a focused sample due to high volume per user. Relying on T3/T5 overlap for follow-up.",
+            "risk_level": "Medium",
+            "anomaly_signals": [
+                "HIGH FLAGGED RATE: 80.0% of population flagged (8,000/10,000 lines). Thresholds may be too broad — consider tightening before relying on this sample.",
+                "45 journal(s) also flagged by T3 — cross-test corroboration, elevate priority."
+            ]
+        }
+    ],
+    "skipped_tests": [
+        {
+            "test_id": "T4",
+            "test_name": "Entries with Round Dollar Amounts",
+            "reason": "QUICK SCAN showed 0 lines divisible by 1,000, 10,000, or 100,000. No meaningful signal exists for round amounts in this dataset."
+        }
+    ],
+    "cross_test_observations": "The primary risk concentration is found in the 45 journals flagged by both T3 (Seldom-Used Accounts) and T5 (User Activity). These journals involve user 'jsmith' and 'rchoi' posting to rarely used expense and equity accounts (e.g., 50046, 30011).",
+    "overall_risk_assessment": "The overall risk is Medium. While high-risk accounts like Retained Earnings (30010) were not directly hit, there is a pattern of high-value entries to seldom-used accounts by a small group of users, particularly 'jsmith'. The uniform distribution of amounts remains a systemic concern for data integrity.",
+    "recommended_follow_up": [
+        "Review the 45 journals flagged by both T3 and T5, focusing on entries by 'jsmith' to account 30011 (General Equity).",
+        "Investigate the business rationale for the 56 lines flagged in T3, specifically those in Period 2 which showed an unusual concentration.",
+        "Verify the authority of 'jsmith' and 'rchoi' to post nonstandard journals to seldom-used expense accounts (50046, 70054).",
+        "Perform a manual review of the uniform amount distribution to ensure no automated entry fabrication is occurring."
+    ]
+}

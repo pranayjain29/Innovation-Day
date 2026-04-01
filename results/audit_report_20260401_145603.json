@@ -1,0 +1,143 @@
+{
+    "population_summary": "The dataset contains 10,000 journal entry lines (5,000 unique journals) across three fiscal periods. The population is characterized by a small number of users (5) and a relatively high proportion of nonstandard entries (17.4%). Total absolute amount is approximately 492.6 million, with a uniform distribution of line amounts.",
+    "data_insights": "A significant 98.7% of accounts (311 out of 315) are seldom-used, with fewer than 46 lines each. Test 4 (Round Amounts) showed zero signal for common divisors (1k, 10k, 100k, 1m), while Test 2 (Recurring Digits) showed a potential signal with 500 lines having at least 3 recurring ending digits. The user population is highly concentrated, with only 5 individuals posting all entries.",
+    "audit_hypotheses": [
+        {
+            "hypothesis_id": "H1",
+            "statement": "Revenue or expense manipulation via nonstandard entries to Retained Earnings accounts.",
+            "risk_area": "Equity – Retained Earnings",
+            "tests_planned": [
+                "T1",
+                "T5"
+            ],
+            "rationale": "Retained Earnings (30010) is a high-risk FS line, and the dataset contains 17.4% nonstandard entries. T1 will target these specifically."
+        },
+        {
+            "hypothesis_id": "H2",
+            "statement": "Manufactured digit repetition in large nonstandard entries indicating potential fraud.",
+            "risk_area": "General Ledger – Digit Patterns",
+            "tests_planned": [
+                "T2"
+            ],
+            "rationale": "Quick scan showed 500 lines with recurring digits (>=3), suggesting a potential signal for manufactured amounts."
+        },
+        {
+            "hypothesis_id": "H3",
+            "statement": "Suspicious activity hidden in rarely-used accounts to avoid detection.",
+            "risk_area": "General Ledger – Seldom-Used Accounts",
+            "tests_planned": [
+                "T3"
+            ],
+            "rationale": "With 315 accounts, many are likely seldom-used. T3 will identify large entries to these accounts."
+        },
+        {
+            "hypothesis_id": "H4",
+            "statement": "Infrequent users or users of interest making large, unusual nonstandard entries.",
+            "risk_area": "User Activity – Infrequent Postings",
+            "tests_planned": [
+                "T5"
+            ],
+            "rationale": "Only 5 users exist, making any infrequent activity or activity by flagged users highly significant."
+        }
+    ],
+    "tests": [
+        {
+            "test_id": "T1",
+            "test_name": "Entries Made to Unusual Accounts",
+            "hypothesis_ids": [
+                "H1"
+            ],
+            "parameters_chosen": {},
+            "parameter_rationale": "Threshold of 95,125 (p95) was chosen based on the uniform distribution of line amounts. Keywords 'retained earnings' and account '30010' were used to target high-risk equity accounts.",
+            "flagged_total": 1,
+            "nonstandard_flagged": 1,
+            "flagged_rate_pct": 0.01,
+            "key_findings": "A single nonstandard entry of $96,387 was flagged, posted by user 'alopez' to Retained Earnings (30014) in the final fiscal period (FP3). This entry represents a high inherent risk due to the account type, the nonstandard nature of the entry, and its timing at period-end. This user was subsequently added to T5 as a user of interest.",
+            "pivot_action": "User 'alopez' added to T5 users_of_interest due to high-risk entry to Retained Earnings.",
+            "risk_level": "High",
+            "anomaly_signals": [
+                "Low flagged rate (0.01%, 1 lines). Conservative thresholds — sample captures full flagged set.",
+                "100.0% of flagged lines in FP3 (period-end concentration — elevated fraud risk).",
+                "User 'alopez' accounts for 100.0% of flagged lines (1 lines). Cross-feed candidate for T5.",
+                "100.0% of flagged lines are nonstandard — elevated inherent risk."
+            ]
+        },
+        {
+            "test_id": "T2",
+            "test_name": "Entries with Recurring Ending Digits",
+            "hypothesis_ids": [
+                "H2"
+            ],
+            "parameters_chosen": {},
+            "parameter_rationale": "Threshold of 95,125 (p95) and a minimum recurrence of 3 were used to focus on large, potentially manufactured amounts as indicated by the quick scan.",
+            "flagged_total": 2,
+            "nonstandard_flagged": 0,
+            "flagged_rate_pct": 0.02,
+            "key_findings": "Two standard entries of $95,556 each were flagged for recurring digit '5', both posted by user 'rchoi' in FP2. While these are standard entries, the repetition of digits in large amounts warrants further review. User 'rchoi' was added to T5 as a user of interest.",
+            "pivot_action": "User 'rchoi' added to T5 users_of_interest due to recurring digit pattern.",
+            "risk_level": "Medium",
+            "anomaly_signals": [
+                "Low flagged rate (0.02%, 2 lines). Conservative thresholds — sample captures full flagged set.",
+                "100.0% of flagged lines in FP2 (period-end concentration — elevated fraud risk).",
+                "User 'rchoi' accounts for 100.0% of flagged lines (2 lines). Cross-feed candidate for T5."
+            ]
+        },
+        {
+            "test_id": "T3",
+            "test_name": "Entries Made to Seldom-Used Accounts",
+            "hypothesis_ids": [
+                "H3"
+            ],
+            "parameters_chosen": {},
+            "parameter_rationale": "Max line count of 46 (recommended) and min amount of 95,125 (p95) were used to identify large entries to the 311 accounts identified as seldom-used.",
+            "flagged_total": 492,
+            "nonstandard_flagged": 104,
+            "flagged_rate_pct": 4.92,
+            "key_findings": "The test flagged 492 lines across 250 journals, confirming that large entries to seldom-used accounts are common. Notably, the journals flagged in T1 (alopez) and T2 (rchoi) were also flagged here, providing cross-test corroboration for those specific high-risk entries.",
+            "pivot_action": "No pivot — findings consistent with prior expectations, but corroborated T1 and T2 findings.",
+            "risk_level": "Medium",
+            "anomaly_signals": [
+                "1 journal(s) also flagged by T1 — cross-test corroboration, elevate priority.",
+                "1 journal(s) also flagged by T2 — cross-test corroboration, elevate priority."
+            ]
+        },
+        {
+            "test_id": "T5",
+            "test_name": "Users with Few Postings or Users of Interest",
+            "hypothesis_ids": [
+                "H4"
+            ],
+            "parameters_chosen": {},
+            "parameter_rationale": "Initial run with recommended thresholds flagged 40% of the population due to the small user base. A re-run with tighter frequency thresholds (max_ns=50, max_std=500) still flagged the same users of interest ('alopez' and 'rchoi'), confirming they are the primary drivers of risk.",
+            "flagged_total": 4036,
+            "nonstandard_flagged": 664,
+            "flagged_rate_pct": 40.36,
+            "key_findings": "The high flagged rate is a direct result of including 'alopez' and 'rchoi' as users of interest. The test confirmed that these two users are highly active, and their entries frequently overlap with other risk signals (T1, T2, and T3). Specifically, 118 journals were flagged by both T3 and T5, indicating a pattern of large entries to seldom-used accounts by these users.",
+            "pivot_action": "No pivot — findings confirmed the concentration of risk on users 'alopez' and 'rchoi'.",
+            "risk_level": "High",
+            "anomaly_signals": [
+                "HIGH FLAGGED RATE: 40.4% of population flagged (4,036/10,000 lines). Thresholds may be too broad — consider tightening before relying on this sample.",
+                "User 'rchoi' accounts for 50.4% of flagged lines (2036 lines). Cross-feed candidate for T5.",
+                "1 journal(s) also flagged by T1 — cross-test corroboration, elevate priority.",
+                "1 journal(s) also flagged by T2 — cross-test corroboration, elevate priority.",
+                "118 journal(s) also flagged by T3 — cross-test corroboration, elevate priority."
+            ]
+        }
+    ],
+    "skipped_tests": [
+        {
+            "test_id": "T4",
+            "test_name": "Entries with Round Dollar Amounts",
+            "reason": "QUICK SCAN showed 0 lines divisible by 1,000, 10,000, 100,000, or 1,000,000. No meaningful signal exists for this test in the current dataset."
+        }
+    ],
+    "cross_test_observations": "The investigation revealed a significant concentration of risk in a single nonstandard journal entry posted by user 'alopez' to Retained Earnings (30014) in FP3, which was flagged by T1, T3, and T5. Similarly, user 'rchoi' was flagged by T2, T3, and T5 for recurring digit entries in FP2. Furthermore, 118 journals were flagged by both T3 and T5, indicating a systemic pattern of large entries to seldom-used accounts by these two users.",
+    "overall_risk_assessment": "The overall risk is assessed as High, primarily driven by the nonstandard entry to Retained Earnings at period-end. The high concentration of activity among only 5 users, combined with the fact that 98.7% of accounts are seldom-used, creates an environment where unusual entries can be easily obscured. The cross-test corroboration for users 'alopez' and 'rchoi' strongly suggests targeted manipulation or significant accounting errors.",
+    "recommended_follow_up": [
+        "Perform a detailed substantive review of the nonstandard entry to Retained Earnings (30014) posted by 'alopez' in FP3.",
+        "Inquire with user 'rchoi' regarding the nature and business rationale for the recurring digit entries ($95,556) in FP2.",
+        "Review the 118 journals flagged by both T3 and T5 to determine if the use of seldom-used accounts is consistent with business operations.",
+        "Evaluate the internal controls surrounding the 5 users with posting access, specifically focusing on the lack of segregation of duties or oversight for nonstandard entries.",
+        "Verify the completeness and accuracy of the 311 seldom-used accounts to ensure they are not being used for suspense or clearing purposes."
+    ]
+}

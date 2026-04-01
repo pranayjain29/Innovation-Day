@@ -1,0 +1,147 @@
+{
+    "population_summary": "The population consists of 10,000 journal entry lines (5,000 unique journals) across three fiscal periods (FP1, FP2, FP3). Standard entries account for 82.6% of the population, while nonstandard entries make up 17.4%. The total absolute amount is 492,613,189, with a relatively uniform distribution of line amounts (p50=49,044, p95=95,125).",
+    "data_insights": "The population is concentrated among only 5 unique users, which is unusually low for a dataset of this size. Quick Scan signals for Test 4 (Round Amounts) were zero, while Test 2 (Recurring Digits) showed a moderate signal (500 lines with recur >= 3). The distribution of line amounts and JE+Account gross amounts is approximately uniform, suggesting that p95 (95,125) is an appropriate threshold for materiality.",
+    "audit_hypotheses": [
+        {
+            "hypothesis_id": "H1",
+            "statement": "Direct adjustments to Retained Earnings (Account 30010) to bypass the income statement.",
+            "risk_area": "Equity – Retained Earnings",
+            "tests_planned": [
+                "T1",
+                "T3"
+            ],
+            "rationale": "High-risk FS line 'Retained Earnings' (30010) is present in the chart of accounts. T1 and T3 will identify material entries to this account, especially if it is seldom-used."
+        },
+        {
+            "hypothesis_id": "H2",
+            "statement": "Revenue or expense manipulation using recurring ending digits to simulate 'natural' amounts.",
+            "risk_area": "Revenue/Expenses – recurring digits",
+            "tests_planned": [
+                "T2"
+            ],
+            "rationale": "Quick Scan showed 500 lines with recurrence >= 3, suggesting potential manufactured digit patterns in material amounts."
+        },
+        {
+            "hypothesis_id": "H3",
+            "statement": "Infrequent users or users with few nonstandard postings making material entries to seldom-used accounts.",
+            "risk_area": "General – seldom-used accounts",
+            "tests_planned": [
+                "T3",
+                "T5"
+            ],
+            "rationale": "With only 5 users and 315 accounts, material entries to accounts with low line counts (T3) by users with specific posting profiles (T5) are high-risk."
+        },
+        {
+            "hypothesis_id": "H4",
+            "statement": "Concentration of nonstandard entries in Period 3 (last period) to meet targets.",
+            "risk_area": "General – period-end concentration",
+            "tests_planned": [
+                "T1",
+                "T3",
+                "T5"
+            ],
+            "rationale": "Nonstandard entries (17.4%) often cluster at period-end (FP3) to achieve financial reporting objectives."
+        }
+    ],
+    "tests": [
+        {
+            "test_id": "T1",
+            "test_name": "Entries Made to Unusual Accounts",
+            "hypothesis_ids": [
+                "H1",
+                "H4"
+            ],
+            "parameters_chosen": {},
+            "parameter_rationale": "Threshold of $95,125 based on p95 (recommended) to focus on material entries. Keywords 'retained earnings' and account 30010 were used to target the high-risk equity line identified in discovery.",
+            "flagged_total": 7,
+            "nonstandard_flagged": 1,
+            "flagged_rate_pct": 0.07,
+            "key_findings": "Flagged 7 material entries to Retained Earnings accounts (30010, 30014, 30019). 57.1% of flagged lines were in FP3 (period-end concentration), which is an elevated fraud risk. User 'alopez' accounted for 71.4% of flagged lines (5 lines), including the only nonstandard entry. This confirms H1 and H4 for this specific user and account combination.",
+            "pivot_action": "User 'alopez' added to T5 users_of_interest due to high concentration of material entries to Retained Earnings.",
+            "risk_level": "High",
+            "anomaly_signals": [
+                "Low flagged rate (0.07%, 7 lines). Conservative thresholds — sample captures full flagged set.",
+                "57.1% of flagged lines in FP3 (period-end concentration — elevated fraud risk).",
+                "User 'alopez' accounts for 71.4% of flagged lines (5 lines). Cross-feed candidate for T5."
+            ]
+        },
+        {
+            "test_id": "T2",
+            "test_name": "Entries with Recurring Ending Digits",
+            "hypothesis_ids": [
+                "H2"
+            ],
+            "parameters_chosen": {},
+            "parameter_rationale": "Threshold of $95,125 based on p95 (recommended). Min recurrence of 3 based on Quick Scan signal (500 lines).",
+            "flagged_total": 2,
+            "nonstandard_flagged": 0,
+            "flagged_rate_pct": 0.02,
+            "key_findings": "Flagged only 2 lines (1 journal) with recurring digit 5 (e.g., $95,556). Both lines were in FP2 and posted by user 'rchoi'. While the signal is low, the 100% concentration in one user and one period warrants review for H2.",
+            "pivot_action": "User 'rchoi' added to T5 users_of_interest due to recurring digit pattern in material entries.",
+            "risk_level": "Low",
+            "anomaly_signals": [
+                "Low flagged rate (0.02%, 2 lines). Conservative thresholds — sample captures full flagged set.",
+                "100.0% of flagged lines in FP2 (period-end concentration — elevated fraud risk).",
+                "User 'rchoi' accounts for 100.0% of flagged lines (2 lines). Cross-feed candidate for T5."
+            ]
+        },
+        {
+            "test_id": "T3",
+            "test_name": "Entries Made to Seldom-Used Accounts",
+            "hypothesis_ids": [
+                "H1",
+                "H3"
+            ],
+            "parameters_chosen": {},
+            "parameter_rationale": "Threshold of $95,125 based on p95 (recommended). Max line count of 25 (recommended) to identify accounts with low activity across the period.",
+            "flagged_total": 27,
+            "nonstandard_flagged": 3,
+            "flagged_rate_pct": 0.27,
+            "key_findings": "Flagged 27 material entries to seldom-used accounts, primarily in Expenses (56%) and Liabilities (26%). User 'jsmith' was the primary poster (29.6%), followed by 'alopez' and 'rchoi'. One journal was also flagged by T1, providing cross-test corroboration for H1.",
+            "pivot_action": "User 'jsmith' added to T5 users_of_interest due to high concentration of material entries to seldom-used expense accounts.",
+            "risk_level": "Medium",
+            "anomaly_signals": [
+                "Low flagged rate (0.27%, 27 lines). Conservative thresholds — sample captures full flagged set.",
+                "1 journal(s) also flagged by T1 — cross-test corroboration, elevate priority."
+            ]
+        },
+        {
+            "test_id": "T5",
+            "test_name": "Users with Few Postings or Users of Interest",
+            "hypothesis_ids": [
+                "H3",
+                "H4"
+            ],
+            "parameters_chosen": {},
+            "parameter_rationale": "Threshold of $50,791,985 (p99) for User Max-Side to focus on the most material entries. Users of interest ('alopez', 'rchoi', 'jsmith') were identified in T1, T2, and T3. Max entries tightened to 900 (NS) and 1,500 (Std) to focus on the 'Top of the Tail'.",
+            "flagged_total": 6074,
+            "nonstandard_flagged": 1014,
+            "flagged_rate_pct": 60.74,
+            "key_findings": "The high flagged rate (60.7%) is due to the three users of interest accounting for the majority of the population. However, the cross-test corroboration is significant: 5 journals flagged by T1, 1 by T2, and 20 by T3. This confirms that these three users are responsible for the vast majority of anomalous activity identified in the audit.",
+            "pivot_action": "No pivot — findings consistent with prior expectations and confirm the risk concentration in the three identified users.",
+            "risk_level": "High",
+            "anomaly_signals": [
+                "HIGH FLAGGED RATE: 60.7% of population flagged (6,074/10,000 lines).",
+                "5 journal(s) also flagged by T1 — cross-test corroboration, elevate priority.",
+                "1 journal(s) also flagged by T2 — cross-test corroboration, elevate priority.",
+                "20 journal(s) also flagged by T3 — cross-test corroboration, elevate priority."
+            ]
+        }
+    ],
+    "skipped_tests": [
+        {
+            "test_id": "T4",
+            "test_name": "Entries with Round Dollar Amounts",
+            "reason": "QUICK SCAN shows 0 lines divisible by 1,000 or higher. No meaningful signal for round amount manipulation in this population."
+        }
+    ],
+    "cross_test_observations": "The audit identified a strong correlation between users and anomalous activity. User 'alopez' was flagged in T1 (Retained Earnings), T3 (Seldom-Used), and T5 (User of Interest), with a high concentration of material entries in FP3. User 'jsmith' was the primary poster in T3 (Seldom-Used Expenses). User 'rchoi' was the only user flagged in T2 (Recurring Digits). Multiple journals (26 total) were flagged by more than one test, primarily involving these three users and material amounts at period-end.",
+    "overall_risk_assessment": "The overall fraud risk is assessed as High, primarily due to material, nonstandard entries to Retained Earnings accounts (30010, 30014, 30019) by user 'alopez' at period-end (FP3). This pattern is highly indicative of direct equity adjustments to bypass the income statement. Additionally, material entries to seldom-used expense accounts by user 'jsmith' warrant further investigation for potential expense misclassification or unauthorized spending.",
+    "recommended_follow_up": [
+        "Review all 7 journals flagged in T1, specifically those posted by 'alopez' to Retained Earnings accounts in FP3.",
+        "Investigate the business rationale for user 'jsmith' posting material entries to seldom-used expense accounts (70054, 50046, 50014) in T3.",
+        "Verify the source documentation for the FP2 journal posted by 'rchoi' with recurring digit 5 ($95,556) flagged in T2.",
+        "Perform a user access review for 'alopez', 'jsmith', and 'rchoi' to ensure their posting privileges are appropriate for their roles.",
+        "Inquire with management regarding the high concentration of nonstandard entries (17.4%) and the low number of unique users (5) in the JE population."
+    ]
+}
