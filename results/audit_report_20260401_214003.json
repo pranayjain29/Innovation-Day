@@ -1,0 +1,131 @@
+{
+    "population_summary": "The dataset contains 10,000 journal entry lines (5,000 unique journals) spanning three fiscal periods. Nonstandard entries account for 17.4% of the population, with a total absolute amount of 492,613,189. The population is distributed across five users and 315 unique accounts, with a significant concentration in Expenses (135 accounts).",
+    "data_insights": "Distribution analysis revealed a uniform shape for line amounts, with a recommended materiality threshold of 95,125 (p95). User activity is concentrated, with one user (rchoi) hitting the mild outlier threshold for total amount posted. Quick scans showed zero round amounts (T4) and low recurring digit signals (T2), while seldom-used accounts (T3) and unusual account keywords (T1) provided stronger investigative signals.",
+    "audit_hypotheses": [
+        {
+            "hypothesis_id": "H1",
+            "statement": "Revenue inflation or expense masking via period-end entries to seldom-used accounts by infrequent users.",
+            "risk_area": "Revenue and Expenses – period-end adjustments",
+            "tests_planned": [
+                "T3",
+                "T5"
+            ],
+            "rationale": "315 unique accounts and a high User Max-Side p95 (50.6M) suggest potential for material entries to be hidden in rarely used accounts. T3 targets these accounts, while T5 identifies the users responsible."
+        },
+        {
+            "hypothesis_id": "H2",
+            "statement": "Manipulation of Retained Earnings to mask expenses or artificially inflate equity balances.",
+            "risk_area": "Equity – Retained Earnings",
+            "tests_planned": [
+                "T1"
+            ],
+            "rationale": "The presence of 'retained earnings' keywords and the identification of account 30010 as high-risk make this a primary target for unusual account testing."
+        },
+        {
+            "hypothesis_id": "H3",
+            "statement": "Manufactured journal entries identified by recurring digit patterns in large amounts.",
+            "risk_area": "General Ledger – manufactured entries",
+            "tests_planned": [
+                "T2"
+            ],
+            "rationale": "While the overall T2 signal is low, the presence of 30 lines with Recur >= 4 suggests specific, large-value entries may be manufactured rather than transaction-based."
+        }
+    ],
+    "tests": [
+        {
+            "test_id": "T3",
+            "test_name": "Entries Made to Seldom-Used Accounts",
+            "hypothesis_ids": [
+                "H1"
+            ],
+            "parameters_chosen": {},
+            "parameter_rationale": "Thresholds set at max_line_count=25 (recommended) and min_amount=95,125 (p95) to capture material entries in accounts with low historical activity. This addresses the risk of hiding unusual transactions in the 'noise' of rarely used accounts.",
+            "flagged_total": 27,
+            "nonstandard_flagged": 3,
+            "flagged_rate_pct": 0.27,
+            "key_findings": "The test flagged 27 lines (0.27% rate) with a material amount profile (median 98,354). Users jsmith and alopez were the primary actors, with jsmith showing a 25% nonstandard concentration. Activity was concentrated in FP1 (37%) and FP3 (33.3%), primarily affecting Expense and Liability accounts. Six journals also appeared in T5, indicating a overlap between seldom-used accounts and infrequent users.",
+            "pivot_action": "Surfaced users jsmith and alopez as high-risk actors; added both to T5 users_of_interest for subsequent testing.",
+            "risk_level": "Medium",
+            "anomaly_signals": [
+                "Low flagged rate (0.27%, 27 lines). Conservative thresholds — sample captures full flagged set."
+            ]
+        },
+        {
+            "test_id": "T5",
+            "test_name": "Users with Few Postings or Users of Interest",
+            "hypothesis_ids": [
+                "H1"
+            ],
+            "parameters_chosen": {},
+            "parameter_rationale": "Initial thresholds (max_NS=980, max_Std=1651, min_amt=50.4M) were based on the mild outlier distribution. The high flagged rate (20.4%) was driven entirely by user rchoi, who posted over 100M across 1,018 journals.",
+            "flagged_total": 2036,
+            "nonstandard_flagged": 322,
+            "flagged_rate_pct": 20.36,
+            "key_findings": "User rchoi accounted for 100% of the 2,036 flagged lines, posting a total of 101.6M. While the flagged rate is high, the concentration in a single user is a significant anomaly. Six journals overlap with T3, corroborating the risk of rchoi using seldom-used accounts for large-value postings. Activity was highest in FP1 (39.3%) and FP3 (31.5%).",
+            "pivot_action": "Identified rchoi as the highest-volume 'infrequent' user; cross-referenced rchoi's journals with T2 recurring digit results.",
+            "risk_level": "High",
+            "anomaly_signals": [
+                "HIGH FLAGGED RATE: 20.4% of population flagged (2,036/10,000 lines).",
+                "User 'rchoi' accounts for 100.0% of flagged lines (2036 lines).",
+                "6 journal(s) also flagged by T3 — cross-test corroboration, elevate priority."
+            ]
+        },
+        {
+            "test_id": "T1",
+            "test_name": "Entries Made to Unusual Accounts",
+            "hypothesis_ids": [
+                "H2"
+            ],
+            "parameters_chosen": {},
+            "parameter_rationale": "Used keyword 'retained earnings' and account 30010 (identified as high-risk) with a p95 amount threshold (95,125) to isolate material equity manipulations.",
+            "flagged_total": 7,
+            "nonstandard_flagged": 1,
+            "flagged_rate_pct": 0.07,
+            "key_findings": "Flagged 7 lines (0.07% rate) exclusively in Equity accounts (30014, 30019, 30010). User alopez was responsible for 71.4% of the activity, including a nonstandard entry. A significant 57.1% of these entries occurred in FP3, suggesting period-end equity adjustments. One journal overlapped with T3, linking unusual accounts to seldom-used accounts.",
+            "pivot_action": "Confirmed alopez as a high-risk user for equity manipulation; findings consistent with T3 results.",
+            "risk_level": "High",
+            "anomaly_signals": [
+                "57.1% of flagged lines in FP3 (period-end concentration — elevated fraud risk).",
+                "User 'alopez' accounts for 71.4% of flagged lines (5 lines).",
+                "1 journal(s) also flagged by T3 — cross-test corroboration, elevate priority."
+            ]
+        },
+        {
+            "test_id": "T2",
+            "test_name": "Entries with Recurring Ending Digits",
+            "hypothesis_ids": [
+                "H3"
+            ],
+            "parameters_chosen": {},
+            "parameter_rationale": "Set min_recurrence=4 and min_amount=95,125 (p95) to target the most suspicious manufactured amounts, as identified in the quick scan.",
+            "flagged_total": 2,
+            "nonstandard_flagged": 0,
+            "flagged_rate_pct": 0.02,
+            "key_findings": "Flagged 2 lines in a single journal posted by rchoi in FP2. The amount (95,556) features the digit 5 repeated four times. This journal also appeared in T5, linking manufactured digit patterns to the user with the highest total amount posted. The entries affected General Assets (10045) and General Equity (30032).",
+            "pivot_action": "No pivot — findings corroborate rchoi's high-risk profile established in T5.",
+            "risk_level": "Medium",
+            "anomaly_signals": [
+                "100.0% of flagged lines in FP2 (period-end concentration).",
+                "User 'rchoi' accounts for 100.0% of flagged lines (2 lines).",
+                "1 journal(s) also flagged by T5 — cross-test corroboration, elevate priority."
+            ]
+        }
+    ],
+    "skipped_tests": [
+        {
+            "test_id": "T4",
+            "test_name": "Entries with Round Dollar Amounts",
+            "reason": "QUICK SCAN showed 0 round amounts at the 1k, 10k, 100k, and 1m levels, indicating no meaningful signal for this test in the current dataset."
+        }
+    ],
+    "cross_test_observations": "The investigation revealed significant overlaps between tests. User rchoi was flagged in T5 for posting over 100M and in T2 for a journal with recurring digits (95,556). Six of rchoi's journals also appeared in T3 (seldom-used accounts). User alopez was flagged in T1 for unusual entries to Retained Earnings (30010, 30014, 30019) and in T3 for seldom-used accounts, with one journal appearing in both. These patterns suggest systematic use of rarely touched accounts by high-volume or infrequent users to move material amounts, particularly at period-end.",
+    "overall_risk_assessment": "High. The concentration of material, nonstandard entries in Retained Earnings and seldom-used accounts by users rchoi and alopez, combined with period-end spikes and recurring digit patterns, indicates a high risk of management override and financial statement manipulation.",
+    "recommended_follow_up": [
+        "Inspect all journals posted by rchoi in FP1 and FP3, specifically those affecting General Revenue (40023) and General Expenses (50017).",
+        "Perform a detailed review of alopez's entries to Retained Earnings accounts (30010, 30014, 30019) in FP3 to verify supporting documentation.",
+        "Verify the business rationale for the 27 journals flagged in T3 affecting seldom-used Expense and Liability accounts (e.g., 70054, 20038).",
+        "Investigate the specific journal posted by rchoi in FP2 with the recurring digit amount 95,556 (T2/T5 overlap).",
+        "Interview rchoi and alopez regarding their access rights and the nature of their nonstandard postings."
+    ],
+    "fraud_story": "HYPOTHETICAL SCENARIO — based on audit test observations only. Not a conclusion of wrongdoing. \n\nIn this scenario, the fraud was orchestrated by two key actors, rchoi and alopez, who leveraged their access to bypass standard financial controls. rchoi, a user with a profile of infrequent but high-value postings, was the primary driver of volume. By posting over 100 million across 1,018 journals, rchoi effectively 'flooded' the ledger, making individual entries difficult to scrutinize. The tell-tale sign was a journal in Fiscal Period 2, where rchoi posted a 95,556 entry to General Assets and General Equity. The recurring '555' digit pattern suggested the amount was manufactured rather than derived from a legitimate transaction, a classic signal of manual intervention.\n\nWhile rchoi moved the large sums, alopez focused on the 'final destination' of the funds. alopez targeted the Retained Earnings accounts (30010, 30014, 30019), which are often less frequently reviewed than active P&L accounts. In Fiscal Period 3, as the year-end approached, alopez posted five material entries to these equity accounts, totaling nearly 500,000. One of these entries was nonstandard and was hidden within a seldom-used account (T3), a tactic designed to avoid the gaze of automated monitoring tools that focus on high-traffic accounts.\n\nThe concealment strategy relied on the use of 'General' account descriptions and the distribution of entries across multiple seldom-used expense and liability accounts, such as 70054 and 20038. By splitting the adjustments across these 'quiet' corners of the ledger, the actors ensured that no single account balance spiked enough to trigger a variance report. However, the cross-test analysis caught the overlap: the same journals that touched seldom-used accounts were also being posted by the users with the most unusual posting profiles. The investigation should now focus on the source documentation for rchoi's 100M in postings and the specific authorization for alopez's period-end equity adjustments."
+}

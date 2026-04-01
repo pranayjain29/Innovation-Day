@@ -6,3 +6,4 @@ pydantic>=2.7.0
 python-dotenv>=1.0.0
 litellm[google]
 openpyxl>=3.1.0
+python-docx

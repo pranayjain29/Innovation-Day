@@ -135,6 +135,20 @@ class AuditReport(BaseModel):
     overall_risk_assessment: str
     recommended_follow_up: list[str] = Field(
         description="3-6 specific, actionable follow-up steps referencing test IDs, anomaly signals, or named users/accounts.")
+    fraud_story: str = Field(
+    description=(
+        "A compelling, narrative-style story (400–600 words) of how the fraud "
+        "COULD have been perpetrated, based purely on the test observations. "
+        "Written in third-person storytelling style — name the users, accounts, "
+        "and periods actually found in the results. Use vivid but professional "
+        "language. Structure: hook opening → the actor and their access → "
+        "the method (which accounts, which pattern) → the concealment → "
+        "how the tests caught the signal. End with one sentence on what "
+        "investigators should look for next. "
+        "CRITICAL: base every detail on actual test findings. Do NOT invent "
+        "facts not present in the audit results. Mark clearly as hypothetical."
+    )
+)
 
 
 # ── System Prompt ─────────────────────────────────────────────────────────────
@@ -297,6 +311,23 @@ AUDIT STANDARDS
 • Every parameter choice must be defensible to an engagement partner.
 • If you find something unexpected, state it explicitly — that is the value
   of an agentic audit, not a rubber-stamp of the data.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FRAUD STORY  (final field in AuditReport)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+After completing all tests and writing the AuditReport fields, write
+fraud_story as a tight, compelling narrative (400–600 words).
+
+Rules:
+- Use actual usernames, account numbers, fiscal periods, and amounts from
+  your findings. Invented details destroy credibility.
+- Write in third-person past tense.
+- Structure: Opening hook → Who (the actor) → What they did (accounts/pattern)
+  → How they hid it → The tell-tale signal the tests caught → What comes next.
+- One paragraph per beat. Short sentences build tension. Long ones create flow.
+- Begin with a clear disclaimer line: "HYPOTHETICAL SCENARIO — based on
+  audit test observations only. Not a conclusion of wrongdoing. But can write what could have haoppened based on the patterns found."
+- Do NOT reproduce this as bullet points. It must read as a hooking story.
 """
 
 

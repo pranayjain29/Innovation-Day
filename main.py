@@ -36,6 +36,8 @@ from agent import build_je_audit_agent
 from excel_output import write_audit_report_excel
 from tools.notes import reset_notes, save_notes_to_file
 
+from story_output import write_fraud_story_docx
+
 # ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
@@ -121,6 +123,9 @@ def main() -> None:
 
     xl_path = write_audit_report_excel(report, out_base)
     print(f"✅ Excel report : {xl_path}")
+
+    story_path = write_fraud_story_docx(report, out_base)
+    print(f"✅ Fraud story  : {story_path}")
 
     json_path = out_base.with_suffix(".json")
     json_path.write_text(
